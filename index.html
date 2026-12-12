@@ -49,7 +49,7 @@
     font-size:.78rem;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--muted);letter-spacing:.02em}
   .btn:hover{border-color:var(--text);color:var(--text)}
   /* 右上角工具：小字文字連結 */
-  .tools{gap:4px 16px}
+  .tools{display:flex;gap:4px 16px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   .lnk{background:none;border:0;padding:4px 0;cursor:pointer;font-size:.78rem;color:var(--muted);text-decoration:none;letter-spacing:.04em;
     min-height:28px;display:inline-flex;align-items:center;gap:4px;position:relative}
   .lnk:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
@@ -60,6 +60,8 @@
   .iconbtn{background:none;border:0;cursor:pointer;padding:6px;color:var(--text);display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;margin-left:-6px}
   .iconbtn:hover,.iconbtn[aria-expanded=true]{color:var(--accent)}
   .tl{display:flex;align-items:center;gap:10px}
+  .moreb{display:none;font-size:1.3rem;line-height:1;margin:0 -6px 0 0}
+  .dshort{display:none}
   .dd{position:relative}
   .dd summary{list-style:none}
   .dd summary::-webkit-details-marker{display:none}
@@ -242,9 +244,20 @@
     .wrap{padding:10px 16px 32px}
     .masthead{grid-template-columns:1fr 1fr;padding:8px 0 6px}
     .masthead .ttl{grid-column:1/-1;grid-row:1}
-    .topbar{grid-template-columns:auto 1fr;gap:4px 8px}
-    .topbar .switch{justify-self:end}
-    .topbar .tools{grid-column:1/-1;justify-self:center}
+    /* 工具列：放大鏡｜版別｜⋯，工具收進選單 */
+    .topbar{grid-template-columns:auto 1fr auto;gap:6px;position:relative}
+    .topbar .switch{justify-self:center}
+    .switch .sep{margin:0 8px}
+    .switch button{letter-spacing:.08em;white-space:nowrap}
+    .moreb{display:inline-flex}
+    .topbar .tools{display:none;position:absolute;right:0;top:100%;z-index:30;background:var(--paper);border:1px solid var(--rule);
+      flex-direction:column;align-items:stretch;gap:0;padding:4px 0;min-width:210px}
+    .topbar.open .tools{display:flex}
+    .topbar .tools > *{padding:0 16px}
+    .topbar .tools .lnk{min-height:44px;font-size:.86rem;width:100%}
+    .topbar .tools .dd .menu{position:static;border:0;border-top:1px solid var(--line);min-width:0;margin:0 -16px}
+    .dlong{display:none}
+    .dshort{display:inline;white-space:nowrap}
     .switch button{min-height:40px}
     .btn,.kw button{min-height:44px}
     .arrow{min-width:44px;min-height:32px}
@@ -263,7 +276,8 @@
     <div class="switch" role="tablist" aria-label="切換媒體群組">
       <button type="button" role="tab" data-group="intl" aria-selected="true">International 國際</button><span class="sep" aria-hidden="true">｜</span><button type="button" role="tab" data-group="tw" aria-selected="false">Taiwan 台灣</button>
     </div>
-    <div class="tools">
+    <button class="iconbtn moreb" id="moreBtn" type="button" aria-label="更多選項" aria-expanded="false" aria-controls="tools">⋯</button>
+    <div class="tools" id="tools">
       <details class="dd" id="igDD">
         <summary class="lnk">各家 IG</summary>
         <div class="menu" id="igMenu" role="list"></div>
@@ -281,7 +295,7 @@
     <div class="kwrow" id="kwRow" aria-label="常用關鍵字"></div>
   </div>
   <header class="masthead">
-    <div class="mside"><b id="today"></b><span id="updated">載入中…</span></div>
+    <div class="mside"><b id="today"><span class="dlong" id="dLong"></span><span class="dshort" id="dShort"></span></b><span id="updated">載入中…</span></div>
     <div class="ttl"><h1>媒體今日雷達</h1><div class="motto">The Newsroom Radar</div></div>
     <div class="mside r"><b id="okAll"></b><span id="nextUp"></span></div>
   </header>
@@ -356,7 +370,14 @@ const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // 刊頭日期（台灣時間）
 { const d = new Date(Date.now() + 8 * 3600e3);
-  $('today').textContent = `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月 ${d.getUTCDate()} 日 星期${'日一二三四五六'[d.getUTCDay()]}`; }
+  const wd = '日一二三四五六'[d.getUTCDay()];
+  $('dLong').textContent = `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月 ${d.getUTCDate()} 日 星期${wd}`;
+  $('dShort').textContent = `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${wd}）`; }
+// 手機版「⋯」選單
+const setMore = open => { $('moreBtn').setAttribute('aria-expanded', String(open)); document.querySelector('.topbar').classList.toggle('open', open); };
+$('moreBtn').onclick = () => setMore($('moreBtn').getAttribute('aria-expanded') !== 'true');
+document.addEventListener('click', e => { if (!e.target.closest('#moreBtn, #tools')) setMore(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMore(false); });
 
 // 深淺色
 const savedTheme = localStorage.getItem('radar.theme');
