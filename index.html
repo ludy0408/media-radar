@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>媒體今日雷達</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ===== 配色：暖白紙、墨色字、單一深紅強調色 ===== */
+  :root{
+    color-scheme:light dark;
+    --bg:#fbfaf7; --paper:#ffffff; --text:#121212; --muted:#55524c; --faint:#88837a; --line:#e2ddd3; --rule:#121212;
+    --accent:#9b1b30; --accent-soft:rgba(155,27,48,.08); --hl:#f3dd8a; --chip:#f1eee8;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#151311; --paper:#1b1916; --text:#ece6db; --muted:#b5ada1; --faint:#857d72; --line:#35312b; --rule:#ece6db;
+      --accent:#e0646c; --accent-soft:rgba(224,100,108,.12); --hl:#6b5612; --chip:#25221e; }
+  }
+  :root[data-theme=light]{ color-scheme:light; --bg:#fbfaf7; --paper:#ffffff; --text:#121212; --muted:#55524c; --faint:#88837a; --line:#e2ddd3; --rule:#121212; --accent:#9b1b30; --accent-soft:rgba(155,27,48,.08); --hl:#f3dd8a; --chip:#f1eee8; }
+  :root[data-theme=dark]{ color-scheme:dark; --bg:#151311; --paper:#1b1916; --text:#ece6db; --muted:#b5ada1; --faint:#857d72; --line:#35312b; --rule:#ece6db; --accent:#e0646c; --accent-soft:rgba(224,100,108,.12); --hl:#6b5612; --chip:#25221e; }
+
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6;font-size:15px;
+    -webkit-font-smoothing:antialiased}
+  .serif,h1,h2,.t,.ct,.kwbtn,.kwplain{font-family:"Noto Serif TC","Songti TC","PMingLiU",Georgia,serif}
+  a{color:inherit}
+  button,input{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 36px 48px}
+
+  /* ===== 刊頭 ===== */
+  .topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;font-size:.78rem;color:var(--muted);padding:2px 0 6px;border-bottom:1px solid var(--line)}
+  .topbar .tl{justify-self:start}
+  .topbar .tools{justify-self:end}
+  .masthead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:10px 0 8px;border-bottom:3px double var(--rule)}
+  .masthead .ttl{text-align:center}
+  .masthead h1{margin:0;font-size:clamp(1.5rem,2.8vw,2.1rem);font-weight:700;letter-spacing:.12em;line-height:1.15}
+  .masthead .motto{margin-top:2px;font-size:.62rem;letter-spacing:.3em;color:var(--faint);text-transform:uppercase}
+  .mside{font-size:.74rem;color:var(--muted);line-height:1.5}
+  .mside b{display:block;font-family:"Noto Serif TC",Georgia,serif;color:var(--text);font-size:.86rem;font-weight:700;letter-spacing:.04em}
+  .mside.r{text-align:right}
+
+  .btn{background:transparent;border:1px solid var(--line);border-radius:0;padding:5px 11px;cursor:pointer;min-height:32px;
+    font-size:.78rem;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--muted);letter-spacing:.02em}
+  .btn:hover{border-color:var(--text);color:var(--text)}
+  /* 右上角工具：小字文字連結 */
+  .tools{gap:4px 16px}
+  .lnk{background:none;border:0;padding:4px 0;cursor:pointer;font-size:.78rem;color:var(--muted);text-decoration:none;letter-spacing:.04em;
+    min-height:28px;display:inline-flex;align-items:center;gap:4px;position:relative}
+  .lnk:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+  .lnk input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+  .lnk:has(input:checked){color:var(--accent);font-weight:700}
+  .lnk:has(input:checked)::before{content:"✓"}
+  .lnk:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  .iconbtn{background:none;border:0;cursor:pointer;padding:6px;color:var(--text);display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;margin-left:-6px}
+  .iconbtn:hover,.iconbtn[aria-expanded=true]{color:var(--accent)}
+  .tl{display:flex;align-items:center;gap:10px}
+  .dd{position:relative}
+  .dd summary{list-style:none}
+  .dd summary::-webkit-details-marker{display:none}
+  .dd summary::after{content:"▾";font-size:.75em}
+  .dd .menu{position:absolute;right:0;top:calc(100% + 4px);z-index:10;background:var(--paper);border:1px solid var(--rule);padding:6px 0;min-width:230px}
+  .dd .menu a{display:flex;align-items:center;gap:8px;padding:7px 14px;text-decoration:none;font-size:.85rem}
+  .dd .menu a:hover{background:var(--chip)}
+  .dd .menu small{color:var(--faint);margin-left:auto}
+
+  /* ===== 今日數字 ===== */
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--rule)}
+  .stat{padding:8px 12px 8px;text-align:center;border-left:1px solid var(--line)}
+  .stat:first-child{border-left:0}
+  .stat b{display:block;font-family:"Noto Serif TC",Georgia,serif;font-size:clamp(1.5rem,2.6vw,2rem);font-weight:900;line-height:1.1;font-variant-numeric:lining-nums}
+  .stat span{font-size:.74rem;color:var(--muted);letter-spacing:.08em}
+  .stat.hot b{color:var(--accent)}
+
+  /* ===== 版別切換 ===== */
+  .switch{display:flex;justify-content:center;align-items:center;gap:0}
+  .switch button{border:0;background:none;padding:4px 0;cursor:pointer;font-size:.72rem;letter-spacing:.14em;color:var(--muted);min-height:30px;text-transform:uppercase}
+  .switch .sep{color:var(--line);margin:0 12px}
+  .switch button:hover{color:var(--text)}
+  .switch button[aria-selected=true]{color:var(--text);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--accent)}
+
+  /* ===== 搜尋 ===== */
+  .searchbox{padding:6px 0 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+  #q{flex:1;min-width:220px;padding:9px 2px;border:0;border-bottom:1px solid var(--rule);background:transparent;font-size:.95rem;border-radius:0}
+  #q:focus{outline:none;border-bottom:2px solid var(--accent)}
+  .kwrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:6px;font-size:.82rem}
+  .label{color:var(--faint);font-size:.72rem;letter-spacing:.14em}
+  .kw{display:inline-flex;align-items:center;border-bottom:1px solid var(--line)}
+  .kw button{background:none;border:0;cursor:pointer;padding:3px 2px;min-height:30px;color:var(--muted)}
+  .kw .x{padding:3px 4px;color:var(--faint)}
+  .kw.on{border-bottom-color:var(--accent)}
+  .kw.on button:first-child{color:var(--accent);font-weight:700}
+
+  /* ===== 版面：細線分欄 ===== */
+  .top3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:start;margin-top:16px;border-top:1px solid var(--rule)}
+  .top3 > section{grid-row:1;padding:16px 24px 4px;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+  .top3 > #taiwan,.top3 > #ranks{grid-column:1;border-left:0;padding-left:0}
+  .top3 > #multi{grid-column:2}
+  .top3 > #gaps{grid-column:3;padding-right:0}
+  .top3 > section > .scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  ol.gaps{list-style:none;margin:0;padding:0;counter-reset:g}
+  ol.gaps li{border-top:1px solid var(--line);padding:9px 0}
+  ol.gaps li:first-child{border-top:0;padding-top:2px}
+  ol.gaps button{all:unset;cursor:pointer;display:block;font-family:"Noto Serif TC",Georgia,serif;font-weight:700;font-size:.95rem;line-height:1.45}
+  ol.gaps button:hover{color:var(--accent)}
+  ol.gaps button:focus-visible{outline:2px solid var(--accent)}
+  ol.gaps .n{display:block;color:var(--faint);font-size:.72rem;margin-top:2px;letter-spacing:.04em}
+  ol.gaps li.gapsub{border-top:1px solid var(--rule);margin-top:6px;padding:10px 0 2px;font-size:.66rem;letter-spacing:.16em;color:var(--accent);font-weight:800}
+  .gapnote{color:var(--faint);font-size:.74rem;margin:0 0 8px}
+  section.box h2{font-size:1.15rem;margin:0 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:700}
+  .kicker{display:block;width:100%;font-family:"Segoe UI",system-ui,sans-serif;font-size:.66rem;letter-spacing:.24em;color:var(--text);font-weight:800;padding-bottom:6px;border-bottom:1px solid var(--rule);margin-bottom:8px}
+  .count{color:var(--faint);font-weight:400;font-size:.78rem;font-family:"Segoe UI",system-ui,sans-serif}
+  .info{position:relative;color:var(--faint);font-weight:400;font-size:.8rem;cursor:help;font-family:"Segoe UI",system-ui,sans-serif}
+  .info:hover::after,.info:focus::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:20;width:min(320px,80vw);
+    background:var(--text);color:var(--bg);font-size:.76rem;line-height:1.6;padding:9px 11px;white-space:normal;font-weight:400}
+
+  ul.list{list-style:none;margin:0;padding:0}
+  ul.list li{padding:12px 0;border-top:1px solid var(--line)}
+  ul.list li:first-child{border-top:0;padding-top:4px}
+  .tag{font-size:.7rem;font-weight:700;white-space:nowrap;display:inline-block;color:var(--c);letter-spacing:.03em;
+    font-family:"Segoe UI",system-ui,sans-serif;text-transform:uppercase}
+  .line1{display:flex;gap:8px;align-items:flex-start}
+  .line1 .body{flex:1;min-width:0}
+  .t{font-weight:700;text-decoration:none;font-size:1.02rem;line-height:1.45}
+  .t:hover{color:var(--accent)}
+  .meta{color:var(--faint);font-size:.74rem;margin-top:4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  time{cursor:help}
+  .arrow{background:none;border:0;cursor:pointer;color:var(--faint);padding:0 4px;font-size:.75rem;line-height:1.6;min-width:24px}
+  .arrow:hover{color:var(--accent)}
+  .sum{color:var(--muted);font-size:.88rem;margin-top:6px;line-height:1.7}
+  mark{background:var(--hl);color:inherit;padding:0 1px}
+  .empty{color:var(--faint);font-size:.86rem;padding:8px 0;font-style:italic}
+  .more{margin-top:12px;width:100%;justify-content:center;border:0;border-top:1px solid var(--line);padding:10px;color:var(--muted);letter-spacing:.08em}
+  .more:hover{color:var(--accent)}
+
+  /* ===== 多家都在報：頭條與小則 ===== */
+  .card{border-top:1px solid var(--line)}
+  .card:first-child{border-top:0}
+  .card > button{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px 0;cursor:pointer}
+  .card > button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .card > button:hover .ct{color:var(--accent)}
+  .card .ct{font-weight:700;display:flex;gap:10px;font-size:1.02rem;line-height:1.45}
+  .card .ct::after{content:"+";margin-left:auto;color:var(--faint);font-family:"Segoe UI",system-ui,sans-serif;font-weight:400}
+  .card.open .ct::after{content:"–"}
+  .card .tags{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:6px;align-items:center}
+  .card .tags .n{color:var(--faint);font-size:.74rem;letter-spacing:.04em}
+  .card ul{list-style:none;margin:0;padding:0 0 12px}
+  .card ul li{padding:6px 0;border-top:1px dotted var(--line);font-size:.9rem;display:flex;gap:10px;align-items:baseline}
+  .card ul li .t{font-size:.92rem;font-weight:500}
+  .card.lead{padding-bottom:6px;border-bottom:1px solid var(--rule);margin-bottom:4px}
+  .card.lead > button{padding-top:2px;display:grid;grid-template-columns:minmax(0,1fr);gap:0 22px;align-items:start}
+  .card.lead.wide > button{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .card.lead.thumb > button{grid-template-columns:minmax(0,1fr) 120px}
+  .card.lead .leadimg{display:none}
+  .card.lead.wide .leadimg,.card.lead.thumb .leadimg{display:block;grid-column:2;grid-row:1;width:100%;height:auto;background:var(--chip)}
+  .card.lead .ct{font-size:clamp(1.6rem,2.9vw,2.3rem);font-weight:900;line-height:1.25;letter-spacing:.01em}
+  .card.lead.wide .ct{font-size:clamp(1.3rem,2vw,1.65rem)}
+  .card.lead .ct::after{font-size:1rem;align-self:flex-start;margin-top:.3em}
+  .card.lead .tags{margin-top:10px}
+  .card.lead .dek{margin:8px 0 0;color:var(--faint);font-size:.92rem;line-height:1.65;font-weight:400;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .tags.srcs{padding:0 0 6px}
+  .cards-rest{display:block}
+
+  /* 「台灣報了沒」「公視報了沒」標記：報紙式小標，不用警示色塊 */
+  .twb{font-family:"Segoe UI",system-ui,sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.08em;padding:1px 7px;white-space:nowrap;border:1px solid currentColor}
+  .twb.no{color:var(--paper);background:var(--accent);border-color:var(--accent)}
+  .twb.yes{color:var(--muted);border-color:var(--line)}
+  .twb.yes::before{content:"✓ "}
+  .twb.maybe{color:var(--accent);border-style:dashed}
+  .twd{margin:0 0 10px;padding:8px 0 8px 12px;border-left:2px solid var(--accent);font-size:.84rem}
+  .twd ul{list-style:none;margin:2px 0 6px;padding:0}
+  .twd li{padding:3px 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border:0}
+  .twd li .t{font-size:.9rem;font-weight:500}
+  .twh{color:var(--muted);font-size:.74rem;margin:4px 0 2px;letter-spacing:.04em}
+  .why{color:var(--faint);font-size:.7rem}
+  #uncovWrap,#ptsWrap{cursor:pointer;user-select:none}
+  #uncovWrap input,#ptsWrap input{margin:0;accent-color:var(--accent)}
+
+  /* ===== 熱門排行 ===== */
+  .rk h3{font-size:.8rem;margin:2px 0 6px;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  .rk .src-note{color:var(--faint);font-size:.72rem;margin:0 0 6px}
+  .rk ol{margin:0 0 6px;padding:0;list-style:none;counter-reset:rk}
+  .rk ol > li{counter-increment:rk;padding:9px 0 9px 38px;border-top:1px solid var(--line);position:relative}
+  .rk ol > li:first-child{border-top:0}
+  .rk ol > li::before{content:counter(rk);position:absolute;left:0;top:4px;font-family:"Noto Serif TC",Georgia,serif;font-size:1.5rem;font-weight:900;color:var(--accent);line-height:1.2;width:28px;text-align:right}
+  .kwbtn{background:none;border:0;padding:0;cursor:pointer;font-weight:700;text-align:left;min-height:28px;font-size:1rem}
+  .kwbtn:hover{color:var(--accent)}
+  .kwbtn .caret{color:var(--faint);font-size:.75em;font-family:"Segoe UI",system-ui,sans-serif}
+  .kwplain{font-weight:700;font-size:1rem}
+  .gs{margin-left:8px;color:var(--faint);text-decoration:none;font-size:.8rem;padding:2px 4px}
+  .gs:hover{color:var(--accent)}
+  .rk ul.rel{list-style:none;margin:6px 0 2px;padding:0;font-size:.84rem}
+  .rk ul.rel li{border:0;padding:3px 0}
+  .rk ul.rel a{color:var(--text);text-decoration:none}
+  .rk ul.rel a:hover{color:var(--accent)}
+  .relsrc{color:var(--faint);font-size:.72rem;margin-left:6px}
+
+  /* ===== 各家媒體：多欄網格 ===== */
+  .tabsbox{margin-top:30px;border-top:3px double var(--rule)}
+  .tabsbox > .kicker{padding-top:14px;border-bottom:0;margin-bottom:0}
+  .outlets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px}
+  .outlet{padding:12px 0 14px;border-top:1px solid var(--rule);display:flex;flex-direction:column;min-width:0}
+  .outlet h3{margin:0 0 4px;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;font-weight:800;display:flex;gap:8px;align-items:baseline}
+  .outlet h3 .count{margin-left:auto;letter-spacing:.02em;text-transform:none}
+  .outlet .onote{color:var(--faint);font-size:.7rem;margin:0 0 4px}
+  .outlet ul.list{flex:1}
+  .outlet ul.list li{padding:8px 0}
+  .outlet .t{font-size:.94rem}
+  .outlet.open ul.list{max-height:520px;overflow-y:auto;scrollbar-width:thin}
+  .omore{align-self:flex-end;background:none;border:0;cursor:pointer;color:var(--muted);font-size:.76rem;letter-spacing:.06em;padding:6px 0;min-height:32px}
+  .omore:hover{color:var(--accent)}
+  .fail{color:var(--accent);padding:10px 0;font-style:italic;font-size:.86rem}
+  .fail small{display:block;color:var(--faint);margin-top:4px;word-break:break-all;font-style:normal}
+  .lock{font-size:.8em}
+
+  footer{color:var(--faint);font-size:.74rem;margin-top:44px;padding-top:12px;border-top:3px double var(--rule);line-height:1.7}
+
+  @media (max-width:900px){
+    .top3{grid-template-columns:1fr}
+    .top3 > section{grid-column:1 !important;grid-row:auto;border-left:0;padding:16px 0 4px;border-top:1px solid var(--rule);margin-top:10px}
+    .top3 > #multi{order:-2;border-top:0;margin-top:0}
+    .top3 > #gaps{order:-1}
+    .outlets{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stat:nth-child(3){border-left:0}
+    .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  }
+  @media (max-width:640px){
+    .outlets{grid-template-columns:1fr}
+    .card.lead.wide > button{grid-template-columns:1fr}
+    .card.lead.wide .leadimg{grid-column:1;grid-row:1;margin-bottom:10px}
+    .card.lead.thumb > button{grid-template-columns:minmax(0,1fr) 88px}
+    .lnk{min-height:40px}
+
+    .wrap{padding:10px 16px 32px}
+    .masthead{grid-template-columns:1fr 1fr;padding:8px 0 6px}
+    .masthead .ttl{grid-column:1/-1;grid-row:1}
+    .topbar{grid-template-columns:auto 1fr;gap:4px 8px}
+    .topbar .switch{justify-self:end}
+    .topbar .tools{grid-column:1/-1;justify-self:center}
+    .switch button{min-height:40px}
+    .btn,.kw button{min-height:44px}
+    .arrow{min-width:44px;min-height:32px}
+    .card.lead .ct{font-size:1.35rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="tl">
+      <button class="iconbtn" id="searchBtn" type="button" aria-label="搜尋" aria-expanded="false" aria-controls="searchBox">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      </button>
+    </div>
+    <div class="switch" role="tablist" aria-label="切換媒體群組">
+      <button type="button" role="tab" data-group="intl" aria-selected="true">International 國際</button><span class="sep" aria-hidden="true">｜</span><button type="button" role="tab" data-group="tw" aria-selected="false">Taiwan 台灣</button>
+    </div>
+    <div class="tools">
+      <details class="dd" id="igDD">
+        <summary class="lnk">各家 IG</summary>
+        <div class="menu" id="igMenu" role="list"></div>
+      </details>
+      <label class="lnk" id="ptsWrap" hidden><input type="checkbox" id="onlyPts">只看公視還沒報的</label>
+      <label class="lnk" id="uncovWrap"><input type="checkbox" id="onlyUncov">只看台灣還沒報的</label>
+      <button class="lnk" id="themeBtn" type="button">深淺色</button>
+    </div>
+  </div>
+  <div class="searchbox" id="searchBox" hidden>
+    <div class="search">
+      <input id="q" type="search" placeholder="輸入關鍵字，即時篩選所有媒體的新聞" aria-label="關鍵字搜尋">
+      <button class="btn" id="saveKw" type="button">＋ 存成常用關鍵字</button>
+    </div>
+    <div class="kwrow" id="kwRow" aria-label="常用關鍵字"></div>
+  </div>
+  <header class="masthead">
+    <div class="mside"><b id="today"></b><span id="updated">載入中…</span></div>
+    <div class="ttl"><h1>媒體今日雷達</h1><div class="motto">The Newsroom Radar</div></div>
+    <div class="mside r"><b id="okAll"></b><span id="nextUp"></span></div>
+  </header>
+
+  <div class="stats" id="stats" aria-label="今日數字"></div>
+
+  <div class="top3 intl" id="top2">
+    <section class="box" id="taiwan" aria-labelledby="twH">
+      <h2 id="twH"><span class="kicker">ON TAIWAN</span>台灣相關 <span class="info" tabindex="0" role="note" aria-label="說明" data-tip="標題或摘要提到 Taiwan、Taipei、Taiwanese、TSMC、Nvidia、Jensen Huang、semiconductor、chip export、cross-Strait、Kuomintang、KMT、DPP、Lai Ching-te、Hsiao Bi-khim">ⓘ</span> <span class="count" id="twCount"></span></h2>
+      <div class="scroll"><ul class="list" id="twList"></ul></div>
+    </section>
+    <section class="box" id="multi" aria-labelledby="mH">
+      <h2 id="mH"><span class="kicker">TOP STORIES</span>多家都在報 <span id="mInfo" class="info" tabindex="0" role="note" aria-label="說明" data-tip="3 家以上媒體報導同一件事。依標題相似度自動判斷，標準從嚴，可能漏列。">ⓘ</span> <span class="count" id="mCount"></span></h2>
+      <div class="scroll" id="multiList"></div>
+    </section>
+    <section class="box" id="ranks" aria-labelledby="rH" hidden>
+      <h2 id="rH"><span class="kicker">TRENDING</span>熱門排行 <span class="info" tabindex="0" role="note" aria-label="說明" data-tip="台灣這 9 家媒體目前都沒有提供官方熱門排行 RSS（只有網頁），所以這裡只列 Google 台灣今日熱搜。熱搜來自 Google 搜尋趨勢官方 RSS，只列關鍵字、不顯示搜尋量；點關鍵字可展開相關的中文新聞。">ⓘ</span></h2>
+      <div class="scroll" id="rankList"></div>
+    </section>
+    <section class="box" id="gaps" aria-labelledby="gH">
+      <h2 id="gH"><span class="kicker" id="gKicker">NOT YET IN TAIWAN</span><span id="gTitle">台灣還沒報</span> <span class="count" id="gCount"></span></h2>
+      <p class="gapnote" id="gNote"></p>
+      <div class="scroll"><ol class="gaps" id="gapList"></ol></div>
+    </section>
+  </div>
+
+  <section class="box tabsbox" aria-label="各家媒體新聞">
+    <span class="kicker">BY OUTLET　各家媒體</span>
+    <div class="outlets" id="outlets"></div>
+  </section>
+
+  <footer>
+    標題與摘要皆來自各媒體官方 RSS（部分經 Google News RSS），版權屬原媒體；本站只列標題與連結，不轉載全文。🔒＝有付費牆。時間為台灣時間，滑鼠移到「幾小時前」可看完整時間。
+  </footer>
+</div>
+
+<script>
+const MEDIA = {
+  'BBC News':           { ig: 'bbcnews',          c: '#b80000' },
+  'CNN':                { ig: 'cnn',              c: '#e0301e' },
+  'The New York Times': { ig: 'nytimes',          c: '#5a6470' },
+  'The Guardian':       { ig: 'guardian',         c: '#1c5fa8' },
+  'Reuters':            { ig: 'reuters',          c: '#f26b1d' },
+  'AP':                 { ig: 'apnews',           c: '#c1272d' },
+  'AFP':                { ig: 'afpnewsagency',    c: '#2a6fdb' },
+  'NHK World':          { ig: 'nhkworldjapan',    c: '#0e8a7e' },
+  'Al Jazeera':         { ig: 'aljazeeraenglish', c: '#c9a227' },
+  'DW':                 { ig: 'dwnews',           c: '#0b6fb8' },
+  'France 24':          { ig: 'france24_en',      c: '#2aa7d6' },
+  'The Economist':      { ig: 'theeconomist',     c: '#d6202b' },
+};
+const TW_COLORS = { '中央社':'#1f6fb5', '公視新聞網':'#2e9e5b', '自由時報':'#d12f2f', '聯合新聞網':'#1b4f9c', 'ETtoday':'#e8541e',
+  '三立新聞':'#c2185b', 'TVBS':'#d4a017', '鏡週刊':'#6a4fb3', '報導者':'#b23a48' };
+const colorOf = n => (MEDIA[n] && MEDIA[n].c) || TW_COLORS[n] || '#888';
+const TW_TERMS = ['Taiwan','Taipei','Taiwanese','Lai Ching-te','TSMC','Nvidia','Jensen Huang','semiconductors?','chip exports?','cross-Strait','Kuomintang','KMT','DPP','Hsiao Bi-khim'];
+const TW_RE = new RegExp('\\b(' + TW_TERMS.join('|').replace(/ /g, '[\\s-]+') + ')\\b', 'i');
+const KW_KEY = 'radar.keywords';
+const PER_TAB = 3, TW_SHOW = 5, MAX_CLUSTERS = 4, GAP_SHOW = 6;
+const STOP = new Set(('the a an and or of to in on for at by with from as is are was were be been being has have had it its this that these those after before over under into onto says said say will would could should can may might must not but who what when where why how up out about amid against us uk eu he she they his her their them we you your our week day days year years first last two three four five one top live latest news video watch report reports just also back off down make makes made take takes new more most than very other over amid while during through between near since until again still now here there all any some many much such only own same so too then once both each few no nor per via get gets got says set sets').split(' '));
+
+let group = localStorage.getItem('radar.group') === 'tw' ? 'tw' : 'intl';
+const TREND_SHOW = 5; const openTrends = new Set(); let showAllTrends = false;
+let onlyUncovered = false, onlyPtsMissing = false;
+let DATA = null, query = '', showAllClusters = false, showAllTw = false, showAllGaps = false;
+let twItems = [], gapItems = [], maybeItems = [];
+const imgKind = new Map();   // 縮圖網址 → 'wide'（寬 ≥ 400 像素）或 'thumb'
+const openCols = new Set(), openCards = new Set(), openSums = new Set();
+let keywords = JSON.parse(localStorage.getItem(KW_KEY) || '[]');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// 刊頭日期（台灣時間）
+{ const d = new Date(Date.now() + 8 * 3600e3);
+  $('today').textContent = `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月 ${d.getUTCDate()} 日 星期${'日一二三四五六'[d.getUTCDay()]}`; }
+
+// 深淺色
+const savedTheme = localStorage.getItem('radar.theme');
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+$('themeBtn').onclick = () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next; localStorage.setItem('radar.theme', next);
+};
+
+// IG 下拉
+$('igMenu').innerHTML = Object.entries(MEDIA).map(([n, m]) =>
+  `<a role="listitem" href="https://www.instagram.com/${m.ig}/" target="_blank" rel="noopener"><span class="tag" style="--c:${m.c}">●</span>${esc(n)}<small>@${m.ig}</small></a>`).join('');
+document.addEventListener('click', e => { if (!$('igDD').contains(e.target)) $('igDD').open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('igDD').open = false; });
+
+function fullTime(iso){
+  const tw = new Date(new Date(iso).getTime() + 8 * 3600e3), p = n => String(n).padStart(2, '0');
+  return `${tw.getUTCFullYear()}/${tw.getUTCMonth()+1}/${tw.getUTCDate()} ${p(tw.getUTCHours())}:${p(tw.getUTCMinutes())}（台灣時間）`;
+}
+function ago(iso){
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 60) return `${Math.max(m, 1)} 分鐘前`;
+  if (m < 1440) return `${Math.round(m / 60)} 小時前`;
+  return `${Math.round(m / 1440)} 天前`;
+}
+const timeHTML = iso => `<time datetime="${esc(iso)}" title="${fullTime(iso)}">${ago(iso)}</time>`;
+const tagHTML = n => `<span class="tag" style="--c:${colorOf(n)}">${esc(n)}</span>`;
+function hl(text){
+  if (!query) return esc(text);
+  return esc(text).replace(new RegExp(reEsc(esc(query)), 'gi'), m => `<mark>${m}</mark>`);
+}
+function matches(it){
+  if (!query) return true;
+  const q = query.toLowerCase();
+  return it.title.toLowerCase().includes(q) || (it.summary || '').toLowerCase().includes(q);
+}
+function itemHTML(it, showSrc){
+  const open = openSums.has(it.link);
+  const arrow = it.summary ? `<button class="arrow" type="button" data-sum="${esc(it.link)}" aria-expanded="${open}" aria-label="${open ? '收起' : '展開'}摘要">${open ? '▾' : '▸'}</button>` : '';
+  return `<li><div class="line1"><div class="body">
+      <a class="t" href="${esc(it.link)}" target="_blank" rel="noopener">${hl(it.title)}</a>${arrow}
+      <div class="meta">${showSrc ? tagHTML(it.source) : ''}${timeHTML(it.published)}</div>
+      ${it.summary && open ? `<div class="sum">${hl(it.summary)}</div>` : ''}
+    </div></div></li>`;
+}
+
+// ---- 多家都在報：從嚴分群 ----
+function tokens(t){
+  return new Set(t.toLowerCase().replace(/[’']s\b/g, '').split(/[^a-z0-9À-ɏ-]+/)
+    .map(w => w.replace(/^-+|-+$/g, '')).filter(w => w.length >= 3 && !STOP.has(w) && !/^\d+$/.test(w)));
+}
+// 中文：去掉【】（）內文字，取每兩個字一組，含虛詞、日期等常見字的組合不算；英文字照常
+const STOPC = new Set('億萬元的了是在和與及也就都而被把對將於為著過到等或並但又再更最這那其之以從向讓給還已曾很才所有個月日年今昨明說稱表示指出要會能可'.split(''));
+function tokensZh(t){
+  t = t.replace(/[【\[（(][^】\]）)]*[】\]）)]/g, '');
+  const out = new Set();
+  for (const seg of t.match(/[\u4e00-\u9fff]+/g) || []) for (let i = 0; i < seg.length - 1; i++){ if (!STOPC.has(seg[i]) && !STOPC.has(seg[i + 1])) out.add(seg.slice(i, i + 2)); }
+  for (const w of t.match(/[A-Za-z0-9][A-Za-z0-9-]{2,}/g) || []) if (!/^\d+$/.test(w)) out.add(w.toLowerCase());
+  return out;
+}
+function buildClusters(items, zh){
+  return zh ? buildClustersZh(items) : buildClustersEn(items);
+}
+function finishCluster(items, minLen){
+  items = items.slice().sort((a, b) => b.published.localeCompare(a.published));
+  const titles = items.map(i => i.title);
+  const title = titles.filter(t => t.length >= minLen).sort((a, b) => a.length - b.length)[0] || titles.sort((a, b) => a.length - b.length)[0];
+  return { id: items.map(i => i.link).sort()[0], title, items, n: new Set(items.map(i => i.source)).size };
+}
+const byRank = (a, b) => b.n - a.n || b.items.length - a.items.length || b.items[0].published.localeCompare(a.items[0].published);
+
+// 英文：每家一則，要跟組內每一則都相似
+function buildClustersEn(items){
+  const recent = items.filter(it => Date.now() - new Date(it.published) < 36 * 3600e3)
+    .map(it => ({ it, tk: tokens(it.title) })).filter(x => x.tk.size >= 3);
+  const df = new Map();
+  recent.forEach(x => x.tk.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
+  const common = Math.max(4, recent.length * 0.04);
+  recent.forEach(x => { x.key = new Set([...x.tk].filter(w => df.get(w) <= common)); });
+  const similar = (a, b) => {
+    if (a.it.source === b.it.source) return false;
+    let sharedAll = 0, sharedKey = 0;
+    for (const w of a.tk) if (b.tk.has(w)) { sharedAll++; if (a.key.has(w)) sharedKey++; }
+    return sharedKey >= 2 && sharedAll >= 3 && sharedAll / Math.min(a.tk.size, b.tk.size) >= 0.45;
+  };
+  const clusters = [];
+  for (const x of recent.slice().sort((a, b) => b.key.size - a.key.size)){
+    let best = null;
+    for (const c of clusters){
+      if (c.some(y => y.it.source === x.it.source)) continue;
+      if (c.every(y => similar(x, y))) { best = c; break; }
+    }
+    if (best) best.push(x); else clusters.push([x]);
+  }
+  return clusters.filter(c => c.length >= 3).map(c => finishCluster(c.map(x => x.it), 25)).sort(byRank);
+}
+
+// 中文：同一家可以有多則（家數只算不同媒體）。
+// 兩則相似＝至少 3 個不常見的二字詞（出現在 1.5% 以下標題）且相似度 ≥ 0.35；
+// 加入一組＝跟組內過半數相似，而且至少跟其中一則高度相似（≥ 0.5）。直播、節目標題不參與。
+function buildClustersZh(items){
+  const recent = items.filter(it => Date.now() - new Date(it.published) < 36 * 3600e3 && !/LIVE|直播/i.test(it.title))
+    .map(it => ({ it, tk: tokensZh(it.title) })).filter(x => x.tk.size >= 4)
+    .sort((a, b) => a.it.published.localeCompare(b.it.published));
+  const df = new Map();
+  recent.forEach(x => x.tk.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
+  const common = Math.max(4, recent.length * 0.015);
+  const compare = (a, b) => {
+    let shared = 0, rare = 0;
+    for (const w of a.tk) if (b.tk.has(w)) { shared++; if (df.get(w) <= common) rare++; }
+    const sim = shared / Math.min(a.tk.size, b.tk.size);
+    return { ok: rare >= 3 && sim >= 0.35, sim };
+  };
+  const clusters = [];
+  for (const x of recent){
+    let best = null, bestScore = 0;
+    for (const c of clusters){
+      const r = c.map(y => compare(x, y));
+      const hits = r.filter(v => v.ok).length;
+      if (hits * 2 > c.length && r.some(v => v.ok && v.sim >= 0.5)){
+        const score = r.reduce((s, v) => s + v.sim, 0) / c.length;
+        if (score > bestScore){ best = c; bestScore = score; }
+      }
+    }
+    if (best) best.push(x); else clusters.push([x]);
+  }
+  return clusters.map(c => finishCluster(c.map(x => x.it), 12)).filter(c => c.n >= 3).sort(byRank);
+}
+
+
+// ---- 台灣報了沒：中英對照表 ----
+// 類型：p 人名、l 地名（非國家）、o 組織、c 國家／泛稱（弱）、e 事件詞（弱）
+// 「強」詞（p/l/o）若在台灣標題裡太常見（超過 2%），自動降為弱詞，避免「川普」這種詞亂配
+const GLOSSARY = [
+  // 人名
+  ['Trump','p','川普'],['Waltz','p','華爾茲|瓦爾茲|沃茲|瓦茲'],['Bolton','p','波頓'],['Putin','p','普丁|普亭'],['Zelensky|Zelenskyy','p','澤倫斯基'],
+  ['Xi Jinping','p','習近平'],['Netanyahu','p','納坦雅胡|內坦尼亞胡|尼坦雅胡'],['Eisenkot','p','艾森柯特|艾森科特|艾辛柯特|埃森科特'],
+  ['Maduro','p','馬杜洛'],['Gonz[aá]lez','p','岡薩雷斯|龔薩雷斯|貢薩雷斯'],['Kushner','p','庫許納|庫什納'],['Rubio','p','盧比歐|魯比奧'],
+  ['Vance','p','范斯|萬斯'],['Musk','p','馬斯克'],['Hegseth','p','赫格塞斯|海格塞斯'],['Jensen Huang|Huang','p','黃仁勳'],['Modi','p','莫迪'],
+  ['Starmer','p','施凱爾|斯塔默'],['Macron','p','馬克宏'],['Merz','p','梅爾茨|梅爾茲|默茨'],['Meloni','p','梅洛尼'],['Carney','p','卡尼'],
+  ['Sheinbaum','p','辛鮑姆'],['Lula','p','魯拉'],['Milei','p','米雷伊|米雷'],['Erdogan|Erdoğan','p','艾爾段|艾爾多安'],['Kim Jong Un|Kim Jong-un','p','金正恩'],
+  ['Takaichi','p','高市早苗|高市'],['Lee Jae-myung|Lee Jae Myung','p','李在明'],['Khamenei','p','哈米尼|哈梅內伊'],['Pope','p','教宗'],
+  ['Nidal Hasan|Hasan','p','哈山|哈桑'],['John Wayne','p','約翰韋恩|約翰·韋恩|約翰．韋恩'],['Epstein','p','艾普斯坦|愛潑斯坦'],['Orb[aá]n','p','奧班'],
+  ['Barrow','p','巴羅'],['Prabowo','p','普拉伯沃|普拉博沃'],['Anwar','p','安華'],['Marcos','p','小馬可仕|馬可仕'],['Albanese','p','艾班尼斯|阿爾巴尼斯'],
+  ['Petro','p','裴卓|佩特羅'],['Lai Ching-te','p','賴清德'],['Hsiao Bi-khim','p','蕭美琴'],['Witkoff','p','魏科夫|威特科夫'],['Lavrov','p','拉夫羅夫'],
+  // 地名（非國家）
+  ['Strait of Hormuz|Hormuz','l','荷莫茲|霍爾木茲|荷姆茲'],['Papua','l','巴布亞'],['Fujian','l','福建'],['Balochistan','l','俾路支'],['California','l','加州'],
+  ['Havana','l','哈瓦那'],['Fort Hood','l','胡德堡'],['Florida','l','佛羅里達|佛州'],['Kennedy Center','l','甘迺迪中心'],['Sarov','l','薩羅夫'],
+  ['Gaza','l','加薩'],['West Bank','l','約旦河西岸'],['Crimea','l','克里米亞'],['Donbas|Donbass','l','頓巴斯'],['Kyiv|Kiev','l','基輔'],['Moscow','l','莫斯科'],
+  ['Tehran','l','德黑蘭'],['Beijing','l','北京'],['Hong Kong','l','香港'],['Tokyo','l','東京'],['Seoul','l','首爾'],['Manila','l','馬尼拉'],['Bangkok','l','曼谷'],
+  ['Jakarta','l','雅加達'],['Paris','l','巴黎'],['London','l','倫敦'],['Berlin','l','柏林'],['New York','l','紐約'],['Los Angeles','l','洛杉磯'],['Texas','l','德州'],
+  ['Chicago','l','芝加哥'],['Greenland','l','格陵蘭'],['Vatican','l','梵蒂岡'],['Hawaii','l','夏威夷'],['Alaska','l','阿拉斯加'],['Okinawa','l','沖繩'],
+  ['Kashmir','l','喀什米爾'],['Xinjiang','l','新疆'],['Tibet','l','西藏'],['South China Sea','l','南海'],['Red Sea','l','紅海'],['Taiwan Strait','l','台灣海峽|台海'],
+  // 組織
+  ['Nvidia','o','輝達'],['TSMC','o','台積電'],['Barrick','o','巴里克'],['Hezbollah','o','真主黨'],['Hamas','o','哈瑪斯'],['Taliban','o','塔利班|神學士'],
+  ['Houthi|Houthis','o','青年運動|胡塞'],['NATO','o','北約'],['United Nations|\\bUN\\b','o','聯合國'],['European Union|\\bEU\\b','o','歐盟'],['WHO','o','世衛|世界衛生組織'],
+  ['Pentagon','o','五角大廈|國防部'],['Kremlin','o','克里姆林宮'],['Apple','o','蘋果'],['Google','o','谷歌|Google'],['Microsoft','o','微軟'],['Tesla','o','特斯拉'],
+  ['OpenAI','o','OpenAI'],['Samsung','o','三星'],['Boeing','o','波音'],['Supreme Court','o','最高法院'],['Senate|Senators?','o','參議院|參議員|參院'],
+  ['White House','c','白宮'],['Congress','o','國會'],
+  // 國家／泛稱（弱）
+  ['US|U\\.S\\.|United States|America|American','c','美國|美方|美軍|美'],['China|Chinese','c','中國|大陸|陸方|中共'],['Russia|Russian','c','俄羅斯|俄國|俄軍|俄方|俄'],
+  ['Ukraine|Ukrainian','c','烏克蘭|烏軍|烏'],['Japan|Japanese','c','日本|日方'],['South Korea|Korea|Korean','c','南韓|韓國'],['North Korea','c','北韓'],
+  ['Iran|Iranian','c','伊朗'],['Israel|Israeli','c','以色列|以軍'],['Indonesia|Indonesian','c','印尼'],['Pakistan|Pakistani','c','巴基斯坦'],['Canada|Canadian','c','加拿大'],
+  ['Cuba|Cuban','c','古巴'],['Venezuela|Venezuelan','c','委內瑞拉'],['Lebanon|Lebanese','c','黎巴嫩'],['Syria|Syrian','c','敘利亞'],['India|Indian','c','印度'],
+  ['UK|Britain|British','c','英國'],['France|French','c','法國'],['Germany|German','c','德國'],['Italy|Italian','c','義大利'],['Mexico|Mexican','c','墨西哥'],
+  ['Brazil|Brazilian','c','巴西'],['Argentina','c','阿根廷'],['Australia|Australian','c','澳洲'],['Philippines|Philippine','c','菲律賓'],['Vietnam','c','越南'],
+  ['Thailand|Thai','c','泰國'],['Myanmar','c','緬甸'],['Afghanistan|Afghan','c','阿富汗'],['Turkey|Turkish|T[uü]rkiye','c','土耳其'],['Egypt','c','埃及'],
+  ['Saudi','c','沙烏地|沙國'],['Qatar','c','卡達'],['Sudan','c','蘇丹'],['Nigeria','c','奈及利亞'],['South Africa','c','南非'],['Poland|Polish','c','波蘭'],
+  ['Gambia','c','甘比亞'],['Spain|Spanish','c','西班牙'],['Netherlands|Dutch','c','荷蘭'],['Hungary','c','匈牙利'],['Greece|Greek','c','希臘'],['Bangladesh','c','孟加拉'],
+  ['Malaysia','c','馬來西亞|大馬'],['Singapore','c','新加坡'],['Cambodia','c','柬埔寨'],['Iraq','c','伊拉克'],['Yemen','c','葉門'],['Haiti','c','海地'],
+  ['Colombia','c','哥倫比亞'],['Chile','c','智利'],['Peru','c','秘魯'],['Ethiopia','c','衣索比亞'],['Kenya','c','肯亞'],['Congo','c','剛果'],['Taiwan','c','台灣|臺灣'],
+  // 事件詞（弱）
+  ['press secretary','e','發言人|新聞秘書'],['fighter jet|jet','e','戰機|戰鬥機'],['pilot','e','飛行員'],['riots?','e','暴動|騷亂|暴亂'],['prison|sentenced|sentence','e','判刑|徒刑|入獄|坐牢|刑期'],
+  ['tunnel','e','隧道'],['truck','e','貨車|卡車'],['hostages?','e','人質'],['mine','e','礦'],['forest','e','森林'],['renames?|renaming','e','更名|改名|命名'],
+  ['leaflets?','e','傳單'],['coalition','e','組閣|聯合政府'],['firing squad','e','槍決|行刑隊'],['execution','e','處決|行刑|槍決'],['exile','e','流亡'],
+  ['summit','e','峰會'],['renovations?','e','整修|翻修|改建'],['nuclear','e','核'],['explosion|blast','e','爆炸|爆裂'],['protests?|protesters','e','抗議|示威'],
+  ['earthquake|quake','e','地震'],['tsunami','e','海嘯'],['typhoon','e','颱風'],['hurricane','e','颶風'],['floods?|flooding','e','洪水|水災|淹水'],
+  ['wildfires?','e','野火|山火'],['election|vote','e','選舉|大選|投票'],['tariffs?','e','關稅'],['ceasefire','e','停火'],['shooting','e','槍擊'],
+  ['crash|crashed','e','墜毀|失事|墜機'],['coup','e','政變'],['sanctions','e','制裁'],['missiles?','e','飛彈|導彈'],['drones?','e','無人機'],['testimony|testify','e','作證|證詞'],
+  ['hearing|grill','e','聽證|質詢|砲轟'],['G20 summit|G20','e','G20|20國集團'],['attack','e','攻擊|襲擊'],
+];
+const GL = GLOSSARY.map(([en, type, zh]) => ({ en, type, re: new RegExp(`(^|[^A-Za-z])(${en})(?![A-Za-z])`, en === en.toUpperCase() ? '' : 'i'), zh: zh.split('|') }));
+const EN_SKIP = new Set('The A An In On At Of For To And Or But With After Before Over As By From Into Says Said Will New How What Why Who When Live Watch Video Analysis Opinion Ex Former US UK EU UN CEO Five Four Three Two Six Seven Eight Nine Ten Dozens Least At Officials Police Day Week Year Senators Court Supreme President Prime Minister Judge Plane Trump'.split(' '));
+let twMatchCache = null;
+
+function twTitles(){
+  if (twMatchCache) return twMatchCache;
+  const items = DATA.sources.filter(s => s.group === 'tw').flatMap(s => s.items)
+    .filter(i => Date.now() - new Date(i.published) < 48 * 3600e3);
+  // 每個中文詞在台灣標題裡出現的比例
+  const freq = new Map();
+  for (const g of GL){ let n = 0; for (const i of items) if (g.zh.some(z => i.title.includes(z))) n++; freq.set(g, n / Math.max(1, items.length)); }
+  twMatchCache = { items, freq };
+  return twMatchCache;
+}
+
+function twCheck(cluster){
+  const { items, freq } = twTitles();
+  const text = cluster.items.map(i => i.title).join(' ｜ ');
+  const ents = [];
+  for (const g of GL){ if (g.re.test(text)) ents.push({ g, strong: 'plo'.includes(g.type) && freq.get(g) <= 0.02, label: g.zh[0] }); }
+  // 型號、代號（F-16、G20、COP30）直接比對
+  for (const m of new Set(text.match(/\b[A-Z]{1,4}-?\d{1,3}\b/g) || [])){
+    if (/^(G20)$/.test(m)) continue;
+    const v = [m, m.replace('-', '')];
+    ents.push({ g: { zh: v }, strong: true, label: m });
+  }
+  // 沒有對照的英文專有名詞（給人看的，也用來判斷能不能下「還沒報」的結論）
+  const known = GL.filter(g => g.re.test(text));
+  const unmapped = [...new Set((text.match(/\b[A-Z][a-zA-ZÀ-ɏ'’-]{2,}\b/g) || [])
+    .filter(w => !EN_SKIP.has(w) && !known.some(g => g.re.test(w))))].slice(0, 6);
+
+  const perSource = new Map();
+  for (const it of items){
+    const hit = ents.filter(e => e.g.zh.some(z => it.title.includes(z)));
+    if (!hit.length) continue;
+    const strong = hit.filter(e => e.strong).length;
+    let level = 0;
+    if (strong >= 1 && hit.length >= 2) level = 2;       // 已報
+    else if (hit.length >= 3) level = 2;                  // 三個弱詞同時出現也算
+    else if (strong >= 1 || hit.filter(e => e.g.type === 'e').length >= 2) level = 1;   // 可能：一個強詞，或兩個事件詞（國名、太常見的人名不算）
+    if (!level) continue;
+    const prev = perSource.get(it.source);
+    if (!prev || level > prev.level || (level === prev.level && hit.length > prev.hit.length)) perSource.set(it.source, { level, it, hit });
+  }
+  const yes = [...perSource.values()].filter(v => v.level === 2);
+  const maybe = [...perSource.values()].filter(v => v.level === 1);
+  const strongEnts = ents.filter(e => e.strong).length;
+  let status;
+  if (yes.length) status = 'yes';
+  else if (maybe.length) status = 'maybe';
+  else if (strongEnts >= 1 && ents.length >= 2) status = 'no';
+  else status = 'unsure';   // 對照詞不夠，無法下結論
+  return { status, yes, maybe, ents, unmapped };
+}
+
+function render(){
+  const sources = DATA.sources.filter(s => (s.group || 'intl') === group);
+  const all = sources.flatMap(s => s.items);
+  document.querySelectorAll('.switch button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.group === group)));
+  $('taiwan').hidden = group !== 'intl';
+  $('ranks').hidden = group !== 'tw';
+  $('igDD').hidden = group !== 'intl';
+  $('uncovWrap').hidden = group !== 'intl';
+  $('top2').className = 'top3 ' + group;
+  $('ptsWrap').hidden = group !== 'tw';
+  $('mInfo').dataset.tip = group === 'tw'
+    ? '3 家以上台灣媒體報導同一件事。依標題相似度自動判斷，標準從嚴，可能漏列。「公視已報／公視還沒報」只比對公視新聞網的 RSS，公視的電視新聞或其他平台可能有播出；不確定的標「可能有報，請確認」。'
+    : '3 家以上媒體報導同一件事。依標題相似度自動判斷，標準從嚴，可能漏列。「台灣報了沒」用中英對照表比對台灣 9 家媒體 48 小時內的標題，不確定的標「可能有報，請確認」。';
+
+  // 台灣相關（只在國際版）；則數由 balanceTop 依欄高決定
+  twItems = group !== 'intl' ? [] : all.filter(it => TW_RE.test(it.title) || TW_RE.test(it.summary || '')).filter(matches)
+    .sort((a, b) => b.published.localeCompare(a.published));
+  $('twCount').textContent = `${twItems.length} 則`;
+
+  // 多家都在報
+  const base = buildClusters(all, group === 'tw');
+  if (group === 'intl') base.forEach(c => c.tw = twCheck(c)); else base.forEach(c => c.pts = ptsCheck(c));
+  const isGap = c => (c.tw || c.pts).status === 'no';
+  // 今日數字（本頁媒體）
+  const okN = sources.filter(x => x.ok).length;
+  const st = [[all.length, '則新聞'], [base.length, '組多家都在報'],
+    [base.filter(isGap).length, group === 'intl' ? '組台灣還沒報' : '組公視還沒報', 'hot'], [`${okN}/${sources.length}`, '家更新成功']];
+  $('stats').innerHTML = st.map(([n, l, c]) => `<div class="stat${c ? ' ' + c : ''}"><b>${n}</b><span>${l}</span></div>`).join('');
+  let cl = base.filter(c => !query || c.items.some(matches));
+  gapItems = cl.filter(isGap);
+  maybeItems = cl.filter(c => (c.tw || c.pts).status === 'maybe');
+  $('gKicker').textContent = group === 'intl' ? 'NOT YET IN TAIWAN' : 'NOT YET ON PTS';
+  $('gTitle').textContent = group === 'intl' ? '台灣還沒報' : '公視還沒報';
+  $('gCount').textContent = `${gapItems.length} 組`;
+  $('gNote').textContent = group === 'intl' ? '國際多家都在報、台灣 9 家 48 小時內標題都找不到的新聞。點標題看各家報導。' : '台灣多家都在報、公視新聞網 RSS 找不到的新聞（電視新聞可能有播）。點標題看各家報導。';
+  if (group === 'intl' && onlyUncovered) cl = cl.filter(isGap);
+  if (group === 'tw' && onlyPtsMissing) cl = cl.filter(isGap);
+  $('mCount').textContent = cl.length ? `${cl.length} 組` : '';
+  const shown = showAllClusters ? cl : cl.slice(0, MAX_CLUSTERS);
+  const cardHTML = (c, lead) => {
+    const open = openCards.has(c.id);
+    const img = lead ? (c.items.find(i => i.image) || {}).image : '';
+    const kind = img ? imgKind.get(img) : '';
+    const dek = lead ? ((c.items.find(i => i.summary) || {}).summary || '') : '';
+    return `<div class="card${lead ? ' lead' : ''}${open ? ' open' : ''}${kind ? ' ' + kind : ''}">
+       <button type="button" data-card="${esc(c.id)}" aria-expanded="${open}">
+         <div class="lt"><div class="ct">${hl(c.title)}</div>
+         ${dek ? `<p class="dek">${hl(dek)}</p>` : ''}
+         <div class="tags"><span class="n">${c.n} 家報導${c.items.length > c.n ? `・${c.items.length} 則` : ''}</span>${c.tw ? twBadge(c.tw) : ''}${c.pts ? ptsBadge(c.pts) : ''}</div></div>
+         ${img && kind !== 'none' ? `<img class="leadimg" src="${esc(img)}" alt="" referrerpolicy="no-referrer" onload="leadImg(this)" onerror="leadImg(this, true)"${kind === 'wide' || kind === 'thumb' ? ` style="max-width:${kind === 'wide' ? imgKind.get(img + '#w') : Math.min(120, imgKind.get(img + '#w'))}px"` : ''}>` : ''}
+       </button>
+      ${open && c.tw ? twDetail(c.tw) : ''}${open && c.pts ? ptsDetail(c.pts) : ''}
+      ${open ? `<div class="tags srcs">${[...new Set(c.items.map(i => i.source))].map(tagHTML).join('')}</div><ul>${c.items.map(i => `<li>${tagHTML(i.source)}<a class="t" href="${esc(i.link)}" target="_blank" rel="noopener">${hl(i.title)}</a></li>`).join('')}</ul>` : ''}
+    </div>`;
+  };
+  $('multiList').innerHTML = cl.length
+    ? cardHTML(shown[0], true)
+      + (shown.length > 1 ? `<div class="cards-rest">${shown.slice(1).map(c => cardHTML(c, false)).join('')}</div>` : '')
+      + (cl.length > MAX_CLUSTERS ? `<button class="btn more" type="button" id="moreClusters">${showAllClusters ? '收起' : `看更多（共 ${cl.length} 組）`}</button>` : '')
+    : `<div class="empty">${group === 'tw' && onlyPtsMissing ? '目前沒有「公視還沒報」的組。' : group === 'intl' && onlyUncovered ? '目前沒有「台灣還沒報」的組。' : '目前沒有 3 家以上同時報導的新聞。'}</div>`;
+
+  balanceTop();
+  // 各家媒體：多欄網格
+  $('outlets').innerHTML = sources.map(src => {
+    const open = openCols.has(src.id);
+    const items = src.ok ? src.items.filter(matches) : [];
+    const list = open ? items : items.slice(0, PER_TAB);
+    const head = `<h3><span class="tag" style="--c:${colorOf(src.name)}">${esc(src.name)}</span>${src.paywall ? '<span class="lock" title="有付費牆" aria-label="有付費牆">🔒</span>' : ''}${src.ok ? `<span class="count">${items.length} 則</span>` : ''}</h3>${src.note ? `<p class="onote">${esc(src.note)}</p>` : ''}`;
+    if (!src.ok) return `<div class="outlet">${head}<div class="fail">這次沒抓到<small>${esc(src.error)}</small></div></div>`;
+    return `<div class="outlet${open ? ' open' : ''}">${head}<ul class="list">${list.length ? list.map(it => itemHTML(it, false)).join('') : '<li class="empty">沒有符合的新聞。</li>'}</ul>`
+      + (items.length > PER_TAB ? `<button class="omore" type="button" data-col="${src.id}" aria-expanded="${open}">${open ? '收起 ↑' : '更多 →'}</button>` : '') + '</div>';
+  }).join('');
+}
+
+// 側欄（台灣相關／熱門排行、還沒報清單）依中欄高度決定顯示幾則，讓三欄底部大致對齊
+function drawTw(k){
+  const all = showAllTw ? twItems : twItems.slice(0, k);
+  $('twList').innerHTML = twItems.length ? all.map(it => itemHTML(it, true)).join('') : '<li class="empty">目前沒有符合的新聞。</li>';
+  if (twItems.length > k || showAllTw) $('twList').insertAdjacentHTML('beforeend', `<li style="border:0;padding:0"><button class="btn more" type="button" id="moreTw">${showAllTw ? '收起' : `看更多（共 ${twItems.length} 則）`}</button></li>`);
+}
+function drawGaps(k){
+  // 先列「還沒報」，下方空間再列「可能有報，請確認」
+  const comb = [...gapItems, ...maybeItems];
+  const list = showAllGaps ? comb : comb.slice(0, Math.max(k, Math.min(gapItems.length, 2)));
+  const row = c => `<li><button type="button" data-gap="${esc(c.id)}">${hl(c.title)}</button><span class="n">${c.n} 家報導</span></li>`;
+  let h = gapItems.length ? '' : `<li class="empty">${group === 'intl' ? '目前沒有台灣還沒報的組。' : '目前沒有公視還沒報的組。'}</li>`;
+  list.forEach((c, i) => { if (i === gapItems.length) h += '<li class="gapsub">可能有報，請確認</li>'; h += row(c); });
+  $('gapList').innerHTML = h;
+  if (comb.length > list.length || showAllGaps) $('gapList').insertAdjacentHTML('beforeend', `<li style="border:0;padding:0"><button class="btn more" type="button" id="moreGaps">${showAllGaps ? '收起' : `看更多（共 ${comb.length} 組）`}</button></li>`);
+}
+function fitSide(sec, draw, min, max, target, locked){
+  if (locked || target == null){ draw(locked ? max : min); return; }
+  let k = min; draw(k);
+  while (k < max){ draw(k + 1); if (sec.offsetHeight > target){ draw(k); break; } k++; }
+}
+function balanceTop(){
+  const secs = [...document.querySelectorAll('.top3 > section')].filter(x => !x.hidden);
+  secs.forEach(x => x.style.height = '');
+  const narrow = matchMedia('(max-width: 900px)').matches;
+  const target = narrow ? null : Math.min(1100, Math.max(360, $('multi').offsetHeight));
+  if (group === 'intl') fitSide($('taiwan'), drawTw, 3, Math.max(3, twItems.length), target, showAllTw);
+  else fitSide($('ranks'), renderRanks, 3, ((DATA.trends || {}).items || []).length || 3, target, showAllTrends);
+  if (narrow) drawGaps(GAP_SHOW); else fitSide($('gaps'), drawGaps, 2, Math.max(2, gapItems.length + maybeItems.length), target, showAllGaps);
+  if (!narrow) secs.forEach(x => x.style.height = target + 'px');
+}
+// 頭條縮圖：寬度 ≥ 400 像素才放成配圖，不放大超過原始尺寸；太小的當 120 像素小縮圖
+function leadImg(el, failed){
+  const src = el.getAttribute('src');
+  const w = failed ? 0 : el.naturalWidth;
+  const kind = !w ? 'none' : w >= 400 ? 'wide' : 'thumb';
+  if (imgKind.get(src) === kind) return;
+  imgKind.set(src, kind); imgKind.set(src + '#w', w);
+  const card = el.closest('.card');
+  card.classList.remove('wide', 'thumb'); 
+  if (kind === 'none') el.remove(); else { card.classList.add(kind); if (kind === 'wide') el.style.maxWidth = w + 'px'; else el.style.maxWidth = Math.min(w, 120) + 'px'; }
+  balanceTop();
+}
+window.addEventListener('resize', () => DATA && balanceTop());
+
+// ---- 公視還沒報：用跟台灣版分組一樣的中文比對 ----
+let ptsCache = null;
+function ptsBase(){
+  if (ptsCache) return ptsCache;
+  const tw = DATA.sources.filter(s => s.group === 'tw').flatMap(s => s.items)
+    .filter(i => Date.now() - new Date(i.published) < 48 * 3600e3 && !/LIVE|直播/i.test(i.title));
+  const df = new Map();
+  const tok = new Map(tw.map(i => [i.link, tokensZh(i.title)]));
+  tok.forEach(t => t.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
+  const common = Math.max(4, tw.length * 0.015);
+  const pts = tw.filter(i => i.source === '公視新聞網');
+  ptsCache = { df, common, tok, pts };
+  return ptsCache;
+}
+function ptsCheck(c){
+  const own = c.items.filter(i => i.source === '公視新聞網');
+  if (own.length) return { status: 'yes', yes: own.map(it => ({ it, sim: 1 })), maybe: [] };
+  const { df, common, tok, pts } = ptsBase();
+  const yes = [], maybe = [];
+  for (const p of pts){
+    const a = tok.get(p.link) || tokensZh(p.title);
+    if (a.size < 4) continue;
+    let bestSim = 0, bestRare = 0, okCount = 0;
+    for (const m of c.items){
+      const b = tok.get(m.link) || tokensZh(m.title);
+      let shared = 0, rare = 0;
+      for (const w of a) if (b.has(w)) { shared++; if (df.get(w) <= common) rare++; }
+      const sim = shared / Math.min(a.size, b.size || 1);
+      if (rare >= 3 && sim >= 0.35) okCount++;
+      if (sim > bestSim) { bestSim = sim; bestRare = rare; }
+    }
+    if (okCount && (bestSim >= 0.5 || okCount >= 2)) yes.push({ it: p, sim: bestSim });
+    else if (okCount || (bestRare >= 2 && bestSim >= 0.25)) maybe.push({ it: p, sim: bestSim });
+  }
+  return { status: yes.length ? 'yes' : maybe.length ? 'maybe' : 'no', yes, maybe };
+}
+function ptsBadge(t){
+  if (t.status === 'yes') return '<span class="twb yes">公視已報</span>';
+  if (t.status === 'no') return '<span class="twb no">公視還沒報</span>';
+  return '<span class="twb maybe">可能有報，請確認</span>';
+}
+function ptsDetail(t){
+  const row = v => `<li>${tagHTML(v.it.source)}<a class="t" href="${esc(v.it.link)}" target="_blank" rel="noopener">${esc(v.it.title)}</a></li>`;
+  let h = '<div class="twd">';
+  if (t.yes.length) h += `<div class="twh">公視的報導</div><ul>${t.yes.map(row).join('')}</ul>`;
+  if (t.maybe.length) h += `<div class="twh">公視可能相關的報導，請確認</div><ul>${t.maybe.map(row).join('')}</ul>`;
+  if (t.status === 'no') h += '<div class="twh">公視新聞網 RSS 48 小時內找不到相關標題（公視的電視新聞或其他平台可能有播出）</div>';
+  return h + '</div>';
+}
+
+function twBadge(t){
+  if (t.status === 'yes') return `<span class="twb yes">台灣 ${t.yes.length} 家已報</span>`;
+  if (t.status === 'no') return `<span class="twb no">台灣還沒報</span>`;
+  return `<span class="twb maybe">可能有報，請確認</span>`;
+}
+function twDetail(t){
+  const row = v => `<li>${tagHTML(v.it.source)}<a class="t" href="${esc(v.it.link)}" target="_blank" rel="noopener">${esc(v.it.title)}</a><span class="why">對到：${esc(v.hit.map(e => e.label).join('、'))}</span></li>`;
+  let h = '<div class="twd">';
+  if (t.yes.length) h += `<div class="twh">台灣已報</div><ul>${t.yes.map(row).join('')}</ul>`;
+  if (t.maybe.length) h += `<div class="twh">${t.yes.length ? '其他' : ''}可能相關，請確認</div><ul>${t.maybe.map(row).join('')}</ul>`;
+  if (t.status === 'no') h += `<div class="twh">台灣 9 家 48 小時內的標題都找不到：${esc(t.ents.map(e => e.label).join('、'))}</div>`;
+  if (t.status === 'unsure') h += `<div class="twh">對照詞不夠，無法自動判斷（請自己搜尋）</div>`;
+  if (t.unmapped.length) h += `<div class="twh">沒有中文對照的詞：${esc(t.unmapped.join('、'))}</div>`;
+  return h + '</div>';
+}
+
+function renderRanks(k = TREND_SHOW){
+  let html = '';
+  for (const r of DATA.rankings || []){
+    html += `<div class="rk"><h3>${tagHTML(r.name)}</h3><p class="src-note">這是該媒體網站自己的排行，沒有點閱數</p><ol>${r.items.slice(0, 10).map(i => `<li><a class="t" href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></li>`).join('')}</ol></div>`;
+  }
+  const tr = DATA.trends;
+  html += `<div class="rk"><h3>Google 台灣今日熱搜</h3>`;
+  if (!tr || !tr.ok) html += `<div class="empty">這次沒抓到${tr && tr.error ? `（${esc(tr.error)}）` : ''}</div>`;
+  else if (!tr.items.length) html += '<div class="empty">目前沒有資料。</div>';
+  else {
+    const list = showAllTrends ? tr.items : tr.items.slice(0, k);
+    html += `<ol>${list.map(i => {
+      const news = (i.news || []).filter(n => n.url);
+      const open = openTrends.has(i.title);
+      const kw = news.length
+        ? `<button class="kwbtn" type="button" data-trend="${esc(i.title)}" aria-expanded="${open}">${esc(i.title)} <span class="caret">${open ? '▾' : '▸'}</span></button>`
+        : `<span class="kwplain">${esc(i.title)}</span>`;
+      const rel = open && news.length ? `<ul class="rel">${news.map(n => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>${n.source ? `<span class="relsrc">${esc(n.source)}</span>` : ''}</li>`).join('')}</ul>` : '';
+      return `<li>${kw}<a class="gs" href="${esc(i.link)}" target="_blank" rel="noopener" aria-label="用 Google 搜尋 ${esc(i.title)}" title="用 Google 搜尋">↗</a>${rel}</li>`;
+    }).join('')}</ol>`;
+    if (tr.items.length > k || showAllTrends) html += `<button class="btn more" type="button" id="moreTrends">${showAllTrends ? '收起' : `看更多（共 ${tr.items.length} 個）`}</button>`;
+  }
+  html += '</div>';
+  $('rankList').innerHTML = html;
+}
+
+// 點擊事件（摘要箭頭、卡片、看更多）
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !DATA) return;
+  if (b.dataset.sum){ const k = b.dataset.sum; openSums.has(k) ? openSums.delete(k) : openSums.add(k); render(); }
+  else if (b.dataset.card){ const k = b.dataset.card; openCards.has(k) ? openCards.delete(k) : openCards.add(k); render(); }
+  else if (b.dataset.col){ const k = b.dataset.col; openCols.has(k) ? openCols.delete(k) : openCols.add(k); render(); }
+  else if (b.id === 'moreClusters'){ showAllClusters = !showAllClusters; render(); }
+  else if (b.dataset.trend){ const k = b.dataset.trend; openTrends.has(k) ? openTrends.delete(k) : openTrends.add(k); render(); }
+  else if (b.id === 'moreTrends'){ showAllTrends = !showAllTrends; render(); }
+  else if (b.id === 'moreTw'){ showAllTw = !showAllTw; render(); }
+  else if (b.id === 'moreGaps'){ showAllGaps = !showAllGaps; render(); }
+  else if (b.dataset.gap){
+    const k = b.dataset.gap; openCards.add(k); showAllClusters = true; render();
+    const card = document.querySelector(`[data-card="${CSS.escape(k)}"]`);
+    if (card){ card.scrollIntoView({ block: 'center', behavior: 'smooth' }); card.focus({ preventScroll: true }); }
+    return;
+  }
+  else if (b.dataset.group){ group = b.dataset.group; localStorage.setItem('radar.group', group); showAllClusters = false; showAllGaps = false; render(); }
+  else return;
+  const sel = b.dataset.sum ? `[data-sum="${CSS.escape(b.dataset.sum)}"]` : b.dataset.card ? `[data-card="${CSS.escape(b.dataset.card)}"]` : b.dataset.col ? `[data-col="${b.dataset.col}"]` : b.dataset.trend ? `[data-trend="${CSS.escape(b.dataset.trend)}"]` : b.dataset.tab ? `[data-tab="${b.dataset.tab}"]` : b.dataset.group ? `[data-group="${b.dataset.group}"]` : '#' + b.id;
+  const again = document.querySelector(sel); if (again) again.focus({ preventScroll: true });
+});
+
+
+$('onlyPts').addEventListener('change', e => { onlyPtsMissing = e.target.checked; showAllClusters = onlyPtsMissing; if (DATA) render(); });
+$('onlyUncov').addEventListener('change', e => { onlyUncovered = e.target.checked; showAllClusters = onlyUncovered; if (DATA) render(); });
+
+// 常用關鍵字
+function renderKw(){
+  $('kwRow').innerHTML = keywords.length ? '<span class="label">常用關鍵字</span>' : '';
+  keywords.forEach(k => {
+    const w = document.createElement('span');
+    w.className = 'kw' + (query.toLowerCase() === k.toLowerCase() ? ' on' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+    b.onclick = () => setQuery(query.toLowerCase() === k.toLowerCase() ? '' : k);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
+    x.setAttribute('aria-label', '刪除關鍵字 ' + k);
+    x.onclick = () => { keywords = keywords.filter(v => v !== k); localStorage.setItem(KW_KEY, JSON.stringify(keywords)); renderKw(); };
+    w.append(b, x); $('kwRow').appendChild(w);
+  });
+}
+$('searchBtn').onclick = () => {
+  const open = $('searchBox').hidden;
+  $('searchBox').hidden = !open; $('searchBtn').setAttribute('aria-expanded', String(open));
+  if (open) $('q').focus();
+};
+$('q').addEventListener('keydown', e => { if (e.key === 'Escape' && !$('q').value){ $('searchBox').hidden = true; $('searchBtn').setAttribute('aria-expanded', 'false'); $('searchBtn').focus(); } });
+function setQuery(q){ query = q.trim(); $('q').value = q; renderKw(); if (DATA) render(); }
+$('q').addEventListener('input', e => setQuery(e.target.value));
+$('saveKw').onclick = () => {
+  const k = $('q').value.trim();
+  if (!k) { $('q').focus(); return; }
+  if (!keywords.some(v => v.toLowerCase() === k.toLowerCase())) keywords.push(k);
+  localStorage.setItem(KW_KEY, JSON.stringify(keywords)); renderKw();
+};
+renderKw();
+
+fetch('data/headlines.json?t=' + Date.now())
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => {
+    DATA = d;
+    $('updated').innerHTML = `最後更新 <time title="${fullTime(d.updated)}">${ago(d.updated)}</time>`;
+    $('okAll').textContent = `${d.sources.filter(s => s.ok).length}/${d.sources.length} 家更新成功`;
+    { const h = new Date(Date.now() + 8 * 3600e3), m = h.getUTCHours() * 60 + h.getUTCMinutes();
+      $('nextUp').textContent = `下次更新 ${m < 390 || m >= 1110 ? '06:30' : '18:30'}`; }
+    render();
+  })
+  .catch(() => { $('updated').textContent = '讀不到資料檔 data/headlines.json。若是直接開檔案，請改用網頁伺服器開啟。'; });
+</script>
+</body>
+</html>
